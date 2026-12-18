@@ -1,0 +1,120 @@
+x-openreply-runtime: &openreply-runtime
+  image: openreply-jff:${OPENREPLY_IMAGE_TAG:-pilot}
+  restart: unless-stopped
+
+x-openreply-env: &openreply-env
+  NEXTAUTH_URL: ${OPENREPLY_URL}
+  NEXTAUTH_SECRET: ${OPENREPLY_AUTH_SECRET}
+  CRON_SECRET: ${OPENREPLY_CRON_SECRET}
+  ENCRYPTION_KEY: ${OPENREPLY_ENCRYPTION_KEY}
+  DATABASE_URL: postgresql://openreply:${OPENREPLY_DB_PASSWORD}@postgres:5432/openreply
+  REDIS_URL: redis://:${OPENREPLY_REDIS_PASSWORD}@redis:6379
+
+services:
+  web:
+    <<: *openreply-runtime
+    build: .
+    environment:
+      <<: *openreply-env
+      ALLOWED_EMAILS: ${OPENREPLY_ALLOWED_EMAILS:-nobody@example.invalid}
+      EMAIL_FROM: ${OPENREPLY_EMAIL_FROM}
+      EMAIL_SERVER: ${OPENREPLY_EMAIL_SERVER:-}
+      RESEND_API_KEY: ${OPENREPLY_RESEND_API_KEY:-}
+    expose:
+      - "3000"
+    command: ["sh", "-c", "npx prisma migrate deploy && exec npm run start"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Worker starts after the web listener. Check full stack health separately.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(() => process.exit(0), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  worker:
+    <<: *openreply-runtime
+    pull_policy: never
+    environment: *openreply-env
+    command: ["npm", "run", "worker"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  cron:
+    <<: *openreply-runtime
+    pull_policy: never
+    environment:
+      CRON_BASE_URL: http://web:3000
+      CRON_SECRET: ${OPENREPLY_CRON_SECRET}
+    command: ["sh", "scripts/cron.sh"]
+    depends_on:
+      web:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: openreply
+      POSTGRES_USER: openreply
+      POSTGRES_PASSWORD: ${OPENREPLY_DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "openreply", "-d", "openreply"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGDATABASE: openreply
+      PGUSER: openreply
+      PGPASSWORD: ${OPENREPLY_DB_PASSWORD}
+    volumes:
+      - postgres-dumps:/openreply-backups
+    command:
+      - sh
+      - -eu
+      - |
+        umask 077
+        while true; do
+          dump=/openreply-backups/.openreply.tmp
+          trap 'rm -f -- "$$dump"' EXIT HUP INT TERM
+          pg_dump --format=custom --no-owner --file="$$dump"
+          pg_restore --list "$$dump" >/dev/null
+          mv -f -- "$$dump" /openreply-backups/openreply.dump
+          printf '%s\n' 'OpenReply PostgreSQL dump created and checked.'
+          sleep 86400 &
+          wait $$!
+        done
+    depends_on:
+      web:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction", "--requirepass", "${OPENREPLY_REDIS_PASSWORD}"]
+    environment:
+      REDISCLI_AUTH: ${OPENREPLY_REDIS_PASSWORD}
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+volumes:
+  postgres-data:
+  postgres-dumps:
+  redis-data:
