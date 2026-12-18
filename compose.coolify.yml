@@ -83,12 +83,13 @@ services:
       - postgres-dumps:/openreply-backups
     command:
       - sh
-      - -eu
+      - -euc
       - |
         umask 077
+        dump=/openreply-backups/.openreply.tmp
+        trap 'rm -f -- "$$dump"' EXIT
+        trap 'exit 0' HUP INT TERM
         while true; do
-          dump=/openreply-backups/.openreply.tmp
-          trap 'rm -f -- "$$dump"' EXIT HUP INT TERM
           pg_dump --format=custom --no-owner --file="$$dump"
           pg_restore --list "$$dump" >/dev/null
           mv -f -- "$$dump" /openreply-backups/openreply.dump
