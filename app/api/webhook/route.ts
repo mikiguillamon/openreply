@@ -6,14 +6,14 @@ import {
 } from "@/lib/meta/webhook";
 import { processInstagramWebhook } from "@/lib/queue/process-webhook";
 
-
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const mode = searchParams.get("hub.mode");
   const token = searchParams.get("hub.verify_token");
   const challenge = searchParams.get("hub.challenge");
+  const verifyToken = process.env.WEBHOOK_VERIFY_TOKEN;
 
-  if (mode === "subscribe" && token === process.env.WEBHOOK_VERIFY_TOKEN) {
+  if (mode === "subscribe" && verifyToken && token === verifyToken && challenge !== null) {
     return new NextResponse(challenge, { status: 200 });
   }
 

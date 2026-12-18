@@ -10,6 +10,10 @@ PostgreSQL and Redis use persistent volumes. The backup service writes a validat
 
 Verify `/api/health`, a magic-link sign-in and a campaign on a test account after deployment.
 
+## Unified Login
+
+For a direct Meta connection, set `OPENREPLY_META_APP_ID`, `OPENREPLY_META_LOGIN_CONFIG_ID`, `OPENREPLY_FACEBOOK_APP_SECRET` and a random `OPENREPLY_WEBHOOK_VERIFY_TOKEN` on the application. Store the app secret and verification token as protected runtime variables. Register `/api/instagram/callback` on this deployment's HTTPS origin as the OAuth redirect and `/api/webhook` on the same origin as the callback under **API setup with Unified login**. See [the Meta setup instructions](setup.md#apps-that-only-offer-unified-login) for the configuration, permissions and webhook subscriptions. The variables are optional for Zernio installations.
+
 ## Updating the fork
 
 Keep `main` aligned with the upstream project and merge updates into the deployment branch. Keep Coolify auto-deployment disabled while reviewing updates.

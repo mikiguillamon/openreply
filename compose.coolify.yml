@@ -21,6 +21,10 @@ services:
       EMAIL_FROM: ${OPENREPLY_EMAIL_FROM}
       EMAIL_SERVER: ${OPENREPLY_EMAIL_SERVER:-}
       RESEND_API_KEY: ${OPENREPLY_RESEND_API_KEY:-}
+      META_APP_ID: ${OPENREPLY_META_APP_ID:-}
+      META_LOGIN_CONFIG_ID: ${OPENREPLY_META_LOGIN_CONFIG_ID:-}
+      FACEBOOK_APP_SECRET: ${OPENREPLY_FACEBOOK_APP_SECRET:-}
+      WEBHOOK_VERIFY_TOKEN: ${OPENREPLY_WEBHOOK_VERIFY_TOKEN:-}
     expose:
       - "3000"
     command: ["sh", "-c", "npx prisma migrate deploy && exec npm run start"]
