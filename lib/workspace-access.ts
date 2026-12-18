@@ -55,7 +55,9 @@ export async function getCurrentWorkspaceContext(): Promise<WorkspaceContext | n
     select: { email: true },
   });
   const workspace = await ensureWorkspaceForUser(userId, user?.email);
-  const createdMembership = await prisma.workspaceMember.findUnique({
+  if (!workspace) return null;
+
+  const resolvedMembership = await prisma.workspaceMember.findUnique({
     where: {
       workspaceId_userId: {
         workspaceId: workspace.id,
@@ -63,12 +65,13 @@ export async function getCurrentWorkspaceContext(): Promise<WorkspaceContext | n
       },
     },
   });
+  if (!resolvedMembership) return null;
 
   return {
     userId,
     workspaceId: workspace.id,
     workspace,
-    role: createdMembership?.role ?? "OWNER",
+    role: resolvedMembership.role,
   };
 }
 

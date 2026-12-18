@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/client";
+import { acceptWorkspaceInvitation } from "@/lib/workspace";
 import { normalizeInvitationEmail } from "@/lib/workspace-invitations";
 
 export async function POST(request: NextRequest) {
@@ -33,8 +34,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (invitation.expiresAt <= new Date()) {
-    await prisma.workspaceInvitation.update({
-      where: { id: invitation.id },
+    await prisma.workspaceInvitation.updateMany({
+      where: { id: invitation.id, token, status: "PENDING" },
       data: { status: "EXPIRED" },
     });
     return NextResponse.json(
@@ -50,26 +51,13 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  await prisma.$transaction([
-    prisma.workspaceMember.upsert({
-      where: {
-        workspaceId_userId: {
-          workspaceId: invitation.workspaceId,
-          userId: session.user.id,
-        },
-      },
-      create: {
-        workspaceId: invitation.workspaceId,
-        userId: session.user.id,
-        role: invitation.role,
-      },
-      update: { role: invitation.role },
-    }),
-    prisma.workspaceInvitation.update({
-      where: { id: invitation.id },
-      data: { status: "ACCEPTED", acceptedAt: new Date() },
-    }),
-  ]);
+  const accepted = await acceptWorkspaceInvitation(session.user.id, invitation);
+  if (!accepted) {
+    return NextResponse.json(
+      { success: false, error: "Invitation is no longer available" },
+      { status: 404 }
+    );
+  }
 
   return NextResponse.json({
     success: true,

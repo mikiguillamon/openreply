@@ -78,6 +78,16 @@ describe("sign-in allowlist", () => {
     expect(isEmailAllowedToSignIn(undefined)).toBe(false);
     expect(isEmailAllowedToSignIn("")).toBe(false);
   });
+
+  it("reserves workspace creation for listed addresses in invitation-only mode", () => {
+    vi.stubEnv("INVITE_ONLY_SIGN_IN", "true");
+    vi.stubEnv("ALLOWED_EMAILS", "");
+    expect(isEmailAllowedToSignIn("stranger@example.com")).toBe(false);
+
+    vi.stubEnv("ALLOWED_EMAILS", "owner@example.com");
+    expect(isEmailAllowedToSignIn("owner@example.com")).toBe(true);
+    expect(isEmailAllowedToSignIn("stranger@example.com")).toBe(false);
+  });
 });
 
 describe("demo hosts", () => {

@@ -17,6 +17,7 @@ services:
     environment:
       <<: *openreply-env
       ALLOWED_EMAILS: ${OPENREPLY_ALLOWED_EMAILS:-nobody@example.invalid}
+      INVITE_ONLY_SIGN_IN: "true"
       EMAIL_FROM: ${OPENREPLY_EMAIL_FROM}
       EMAIL_SERVER: ${OPENREPLY_EMAIL_SERVER:-}
       RESEND_API_KEY: ${OPENREPLY_RESEND_API_KEY:-}

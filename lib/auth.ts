@@ -3,8 +3,8 @@ import Nodemailer from "next-auth/providers/nodemailer";
 import Resend from "next-auth/providers/resend";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db/client";
-import { ensureWorkspaceForUser, getPrimaryWorkspace } from "@/lib/workspace";
-import { isEmailAllowedToSignIn } from "@/lib/env";
+import { canSignInToWorkspace, ensureWorkspaceForUser, getPrimaryWorkspace } from "@/lib/workspace";
+import { isEmailAllowedToSignIn, isInvitationSignInEnabled } from "@/lib/env";
 
 type AdapterPrismaClient = Parameters<typeof PrismaAdapter>[0];
 
@@ -34,7 +34,9 @@ export const authConfig = {
     // Runs before the magic link is sent, so a blocked address never receives
     // one, and again when the link is verified.
     async signIn({ user }) {
-      return isEmailAllowedToSignIn(user?.email);
+      if (isEmailAllowedToSignIn(user.email)) return true;
+      if (!isInvitationSignInEnabled() || !user.email) return false;
+      return canSignInToWorkspace(user.email, user.id);
     },
     async session({ session, user }) {
       if (session.user) {
@@ -81,5 +83,5 @@ export async function getCurrentWorkspaceId(): Promise<string | null> {
   });
 
   const createdWorkspace = await ensureWorkspaceForUser(userId, user?.email);
-  return createdWorkspace.id;
+  return createdWorkspace?.id ?? null;
 }

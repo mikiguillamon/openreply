@@ -112,9 +112,13 @@ export async function isPublicDemoHost(): Promise<boolean> {
  * A self-hosted instance on a public domain is open to signup: the email
  * provider creates an account for whoever asks for a magic link, and that
  * account gets its own workspace. ALLOWED_EMAILS closes it to a comma-separated
- * list of addresses. Left unset, sign-in behaves exactly as before, so an
- * existing deployment is unaffected.
+ * list of addresses. In invitation-only mode the list is used to bootstrap
+ * administrators, while an empty list never permits public registration.
  */
+export function isInvitationSignInEnabled(): boolean {
+  return process.env.INVITE_ONLY_SIGN_IN === "true";
+}
+
 export function isEmailAllowedToSignIn(
   email: string | null | undefined
 ): boolean {
@@ -123,7 +127,7 @@ export function isEmailAllowedToSignIn(
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
 
-  if (allowed.length === 0) return true;
+  if (allowed.length === 0) return !isInvitationSignInEnabled();
   if (!email) return false;
   return allowed.includes(email.toLowerCase());
 }

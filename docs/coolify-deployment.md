@@ -2,7 +2,7 @@
 
 Deploy `compose.coolify.yml` from the `deploy/jff-pilot` branch as a Docker Compose application. Route the HTTPS domain to `web` on port `3000`. The worker, scheduler, PostgreSQL, Redis and backup service use the private Compose network.
 
-Set `OPENREPLY_URL` to the canonical HTTPS origin. Set `OPENREPLY_ALLOWED_EMAILS` to the comma-separated list of pilot email addresses. Set `OPENREPLY_EMAIL_FROM` to a verified sender and configure either `OPENREPLY_EMAIL_SERVER` or `OPENREPLY_RESEND_API_KEY`.
+Set `OPENREPLY_URL` to the canonical HTTPS origin. Set `OPENREPLY_ALLOWED_EMAILS` to the comma-separated list of initial administrators who may create workspaces. This Compose file enables invitation-only sign-in. Invite teammates under **Settings → Team**. Anyone with a valid invitation or an existing workspace membership can sign in without changing the environment variables. Set `OPENREPLY_EMAIL_FROM` to a verified sender and configure either `OPENREPLY_EMAIL_SERVER` or `OPENREPLY_RESEND_API_KEY`.
 
 Store unique random values for `OPENREPLY_AUTH_SECRET`, `OPENREPLY_CRON_SECRET`, `OPENREPLY_DB_PASSWORD` and `OPENREPLY_REDIS_PASSWORD` in Coolify. Use URL-safe passwords for PostgreSQL and Redis. Generate `OPENREPLY_ENCRYPTION_KEY` with `openssl rand -hex 32` and keep a recoverable copy beside the database backup credentials.
 

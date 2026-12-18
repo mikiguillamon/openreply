@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { getI18n } from "@/lib/i18n/server";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import InvitationAcceptCard from "@/components/invitation-accept-card";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db/client";
+import { normalizeInvitationEmail } from "@/lib/workspace-invitations";
 
 type InvitePageProps = {
   params: Promise<{ token: string }>;
@@ -30,6 +31,14 @@ export default async function InvitePage({ params }: InvitePageProps) {
       },
     }),
   ]);
+
+  if (
+    invitation?.status === "ACCEPTED" &&
+    session?.user?.email &&
+    invitation.email === normalizeInvitationEmail(session.user.email)
+  ) {
+    redirect("/dashboard");
+  }
 
   if (!invitation || invitation.status !== "PENDING") {
     notFound();

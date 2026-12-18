@@ -27,6 +27,8 @@ export default async function DashboardLayout({
     session.user.id,
     session.user.email
   );
+  if (!workspace) redirect("/login");
+
   const accounts = await prisma.instagramAccount.findMany({
     where: { workspaceId: workspace.id },
     orderBy: { connectedAt: "desc" },
