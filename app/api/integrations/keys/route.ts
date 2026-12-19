@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isReviewId } from "@/lib/review-access";
 import { prisma } from "@/lib/db/client";
 import { canManageWorkspace, getCurrentWorkspaceContext } from "@/lib/workspace-access";
 import { hashServiceToken, newServiceToken, SERVICE_SCOPES } from "@/lib/integrations/auth";
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
   try {
     checkOrigin(request);
     const context = await getCurrentWorkspaceContext();
+    if (context && isReviewId(context.workspaceId)) throw new ApiError("Disabled for review", 403);
     if (!context || !canManageWorkspace(context.role)) throw new ApiError("Admin role required", 403);
     const input = z.object({ name: z.string().trim().min(1).max(100), scopes: z.array(z.enum(SERVICE_SCOPES)).min(1).max(1),
       days: z.number().int().min(1).max(90).default(30) }).strict().safeParse(await readJson(request));

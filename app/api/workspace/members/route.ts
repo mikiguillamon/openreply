@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { isReviewId } from "@/lib/review-access";
 import { prisma } from "@/lib/db/client";
 import {
   buildInvitationUrl,
@@ -97,7 +98,7 @@ export async function POST(request: NextRequest) {
       { status: 401 }
     );
   }
-  if (!canManageWorkspace(context.role)) {
+  if (isReviewId(context.workspaceId) || !canManageWorkspace(context.role)) {
     return NextResponse.json(
       { success: false, error: "Only owners and admins can invite members" },
       { status: 403 }

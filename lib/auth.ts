@@ -5,6 +5,7 @@ import { PrismaAdapter } from "@auth/prisma-adapter";
 import { prisma } from "@/lib/db/client";
 import { canSignInToWorkspace, ensureWorkspaceForUser, getPrimaryWorkspace } from "@/lib/workspace";
 import { isEmailAllowedToSignIn, isInvitationSignInEnabled } from "@/lib/env";
+import { isReviewId, reviewConfig } from "@/lib/review-access";
 
 type AdapterPrismaClient = Parameters<typeof PrismaAdapter>[0];
 
@@ -20,8 +21,23 @@ const smtpServer = process.env.EMAIL_SERVER;
  */
 export const EMAIL_PROVIDER_ID = smtpServer ? "nodemailer" : "resend";
 
+const adapter = PrismaAdapter(prisma as unknown as AdapterPrismaClient);
 export const authConfig = {
-  adapter: PrismaAdapter(prisma as unknown as AdapterPrismaClient),
+  adapter: {
+    ...adapter,
+    async getSessionAndUser(token) {
+      const result = await adapter.getSessionAndUser!(token);
+      if (!result || !isReviewId(result.user.id)) return result;
+      const config = reviewConfig();
+      if (!config || result.user.id !== config.id || !token.startsWith(config.id + ".")) return null;
+      return result;
+    },
+    async updateSession(session) {
+      // Auth.js normally extends short database sessions to the default 30 days.
+      if (isReviewId(session.sessionToken)) return null;
+      return adapter.updateSession!(session);
+    },
+  },
   providers: [
     smtpServer
       ? Nodemailer({ server: smtpServer, from: emailFrom })
