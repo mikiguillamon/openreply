@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { isJffLegalSite, JffDataDeletion } from "@/components/jff-legal-pages";
 import LegalShell from "@/components/legal-shell";
 
 export const metadata: Metadata = {
@@ -7,7 +9,10 @@ export const metadata: Metadata = {
     "How OpenReply customers can disconnect Instagram and request account or campaign data deletion.",
 };
 
-export default function DataDeletionPage() {
+export default async function DataDeletionPage() {
+  await connection();
+  if (isJffLegalSite()) return <JffDataDeletion />;
+
   return (
     <LegalShell
       title="Data Deletion"

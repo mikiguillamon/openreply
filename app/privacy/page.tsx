@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
+import { isJffLegalSite, JffPrivacyPolicy } from "@/components/jff-legal-pages";
 import LegalShell from "@/components/legal-shell";
 
 export const metadata: Metadata = {
@@ -7,7 +9,10 @@ export const metadata: Metadata = {
     "How OpenReply handles Instagram account data, webhook payloads, billing data, and customer campaign information.",
 };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  await connection();
+  if (isJffLegalSite()) return <JffPrivacyPolicy />;
+
   return (
     <LegalShell
       title="Privacy Policy"
